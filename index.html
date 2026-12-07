@@ -388,32 +388,42 @@
 
     const ROUTE_FILTERS = ['すべて', 'おたる号', 'いわない号', 'ニセコ号', 'よいち号'];
 
-    // 現実的なサンプル時刻表（往路・復路 × 平日・土日祝）
+    // 時刻表データ（平日：2026年7月1日更新・夏ダイヤ反映／土日祝：サンプル）
     function getDefaultTimetables() {
       return {
         outbound: {
+          // 行き：円山第一鳥居 発 → 札幌駅前 行（平日・全59便）
           weekday: [
-            { time: '06:42', route: 'おたる号' }, { time: '06:57', route: 'おたる号' },
-            { time: '07:12', route: 'おたる号' }, { time: '07:22', route: 'よいち号' },
-            { time: '07:32', route: 'おたる号' }, { time: '07:42', route: 'いわない号' },
-            { time: '07:52', route: 'おたる号' }, { time: '08:02', route: 'おたる号' },
-            { time: '08:12', route: 'おたる号' }, { time: '08:22', route: 'ニセコ号' },
-            { time: '08:32', route: 'おたる号' }, { time: '08:47', route: 'おたる号' },
-            { time: '09:02', route: 'おたる号' }, { time: '09:17', route: 'よいち号' },
-            { time: '09:32', route: 'おたる号' }, { time: '09:47', route: 'いわない号' },
-            { time: '10:02', route: 'おたる号' }, { time: '10:22', route: 'おたる号' },
-            { time: '10:42', route: 'おたる号' }, { time: '11:02', route: 'ニセコ号' },
-            { time: '11:22', route: 'おたる号' }, { time: '11:42', route: 'おたる号' },
-            { time: '12:02', route: 'おたる号' }, { time: '12:32', route: 'おたる号' },
-            { time: '13:02', route: 'おたる号' }, { time: '13:32', route: 'いわない号' },
-            { time: '14:02', route: 'おたる号' }, { time: '14:32', route: 'おたる号' },
-            { time: '15:02', route: 'おたる号' }, { time: '15:32', route: 'よいち号' },
-            { time: '16:02', route: 'おたる号' }, { time: '16:32', route: 'おたる号' },
-            { time: '17:02', route: 'おたる号' }, { time: '17:32', route: 'おたる号' },
-            { time: '18:02', route: 'おたる号' }, { time: '18:32', route: 'おたる号' },
-            { time: '19:02', route: 'おたる号' }, { time: '19:32', route: 'おたる号' },
-            { time: '20:02', route: 'おたる号' }, { time: '20:42', route: 'おたる号' },
-            { time: '21:22', route: 'おたる号' }
+            { time: '07:08', route: 'おたる号' }, { time: '07:18', route: 'おたる号' },
+            { time: '07:38', route: 'おたる号' }, { time: '07:53', route: 'おたる号' },
+            { time: '08:03', route: 'おたる号' }, { time: '08:13', route: 'おたる号' },
+            { time: '08:18', route: 'よいち号' }, { time: '08:28', route: 'よいち号' },
+            { time: '08:33', route: 'おたる号' }, { time: '08:43', route: 'いわない号' },
+            { time: '08:53', route: 'おたる号' }, { time: '09:08', route: 'おたる号' },
+            { time: '09:23', route: 'いわない号' }, { time: '09:38', route: 'おたる号' },
+            { time: '09:53', route: 'おたる号' }, { time: '10:03', route: 'いわない号' },
+            { time: '10:23', route: 'おたる号' }, { time: '10:43', route: 'いわない号' },
+            { time: '10:58', route: 'おたる号' }, { time: '11:13', route: 'おたる号' },
+            { time: '11:23', route: 'おたる号' }, { time: '11:43', route: 'いわない号' },
+            { time: '12:03', route: 'おたる号' }, { time: '12:23', route: 'おたる号' },
+            { time: '12:43', route: 'いわない号' }, { time: '13:03', route: 'ニセコ号' },
+            { time: '13:23', route: 'おたる号' }, { time: '13:43', route: 'いわない号' },
+            { time: '13:58', route: 'おたる号' }, { time: '14:13', route: 'おたる号' },
+            { time: '14:33', route: 'おたる号' }, { time: '14:43', route: 'いわない号' },
+            { time: '14:58', route: 'おたる号' }, { time: '15:13', route: 'おたる号' },
+            { time: '15:33', route: 'おたる号' }, { time: '15:43', route: 'いわない号' },
+            { time: '15:58', route: 'おたる号' }, { time: '16:13', route: 'ニセコ号' },
+            { time: '16:33', route: 'おたる号' }, { time: '16:43', route: 'いわない号' },
+            { time: '17:03', route: 'おたる号' }, { time: '17:13', route: 'おたる号' },
+            { time: '17:33', route: 'おたる号' }, { time: '17:43', route: 'いわない号' },
+            { time: '17:58', route: 'おたる号' }, { time: '18:13', route: 'おたる号' },
+            { time: '18:23', route: 'おたる号' }, { time: '18:33', route: 'おたる号' },
+            { time: '18:43', route: 'ニセコ号' }, { time: '18:53', route: 'おたる号' },
+            { time: '19:03', route: 'いわない号' }, { time: '19:23', route: 'おたる号' },
+            { time: '19:43', route: 'おたる号' }, { time: '19:54', route: 'おたる号' },
+            { time: '20:09', route: 'いわない号' }, { time: '20:39', route: 'おたる号' },
+            { time: '21:09', route: 'おたる号' }, { time: '21:39', route: 'おたる号' },
+            { time: '22:39', route: 'おたる号' }
           ],
           holiday: [
             { time: '07:12', route: 'おたる号' }, { time: '07:32', route: 'おたる号' },
@@ -434,27 +444,42 @@
           ]
         },
         inbound: {
+          // 帰り：札幌駅前 発 → 円山第一鳥居 行（平日・全67便）
           weekday: [
-            { time: '08:00', route: 'おたる号' }, { time: '08:30', route: 'おたる号' },
-            { time: '09:00', route: 'いわない号' }, { time: '09:30', route: 'おたる号' },
-            { time: '10:00', route: 'ニセコ号' }, { time: '10:30', route: 'おたる号' },
-            { time: '11:00', route: 'おたる号' }, { time: '11:30', route: 'よいち号' },
-            { time: '12:00', route: 'おたる号' }, { time: '12:30', route: 'おたる号' },
-            { time: '13:00', route: 'おたる号' }, { time: '13:30', route: 'いわない号' },
-            { time: '14:00', route: 'おたる号' }, { time: '14:30', route: 'おたる号' },
-            { time: '15:00', route: 'おたる号' }, { time: '15:30', route: 'ニセコ号' },
-            { time: '16:00', route: 'おたる号' }, { time: '16:20', route: 'おたる号' },
-            { time: '16:40', route: 'おたる号' }, { time: '16:55', route: 'よいち号' },
-            { time: '17:10', route: 'おたる号' }, { time: '17:20', route: 'いわない号' },
-            { time: '17:30', route: 'おたる号' }, { time: '17:45', route: 'おたる号' },
-            { time: '18:00', route: 'おたる号' }, { time: '18:10', route: 'ニセコ号' },
-            { time: '18:20', route: 'おたる号' }, { time: '18:35', route: 'おたる号' },
-            { time: '18:50', route: 'よいち号' }, { time: '19:05', route: 'おたる号' },
-            { time: '19:20', route: 'いわない号' }, { time: '19:35', route: 'おたる号' },
-            { time: '19:50', route: 'おたる号' }, { time: '20:10', route: 'おたる号' },
-            { time: '20:30', route: 'おたる号' }, { time: '20:50', route: 'おたる号' },
-            { time: '21:15', route: 'おたる号' }, { time: '21:40', route: 'おたる号' },
-            { time: '22:05', route: 'おたる号' }, { time: '22:30', route: 'おたる号' }
+            { time: '06:35', route: 'おたる号' }, { time: '06:45', route: 'おたる号' },
+            { time: '06:50', route: 'おたる号' }, { time: '07:00', route: 'おたる号' },
+            { time: '07:05', route: 'いわない号' }, { time: '07:15', route: 'おたる号' },
+            { time: '07:30', route: 'おたる号' }, { time: '07:45', route: 'おたる号' },
+            { time: '08:00', route: 'おたる号' }, { time: '08:05', route: 'いわない号' },
+            { time: '08:30', route: 'おたる号' }, { time: '08:35', route: 'ニセコ号' },
+            { time: '09:00', route: 'おたる号' }, { time: '09:05', route: 'いわない号' },
+            { time: '09:20', route: 'おたる号' }, { time: '09:35', route: 'おたる号' },
+            { time: '10:00', route: 'おたる号' }, { time: '10:05', route: 'いわない号' },
+            { time: '10:30', route: 'おたる号' }, { time: '10:35', route: 'ニセコ号' },
+            { time: '10:50', route: 'おたる号' }, { time: '11:05', route: 'いわない号' },
+            { time: '11:25', route: 'おたる号' }, { time: '11:45', route: 'おたる号' },
+            { time: '12:05', route: 'いわない号' }, { time: '12:25', route: 'おたる号' },
+            { time: '12:45', route: 'おたる号' }, { time: '13:05', route: 'いわない号' },
+            { time: '13:20', route: 'おたる号' }, { time: '13:35', route: 'ニセコ号' },
+            { time: '13:50', route: 'おたる号' }, { time: '14:05', route: 'いわない号' },
+            { time: '14:25', route: 'おたる号' }, { time: '14:45', route: 'おたる号' },
+            { time: '15:05', route: 'いわない号' }, { time: '15:20', route: 'おたる号' },
+            { time: '15:35', route: 'おたる号' }, { time: '15:50', route: 'おたる号' },
+            { time: '16:05', route: 'いわない号' }, { time: '16:15', route: 'おたる号' },
+            { time: '16:25', route: 'おたる号' }, { time: '16:35', route: 'おたる号' },
+            { time: '16:45', route: 'おたる号' }, { time: '17:00', route: 'おたる号' },
+            { time: '17:05', route: 'いわない号' }, { time: '17:15', route: 'おたる号' },
+            { time: '17:25', route: 'よいち号' }, { time: '17:35', route: 'おたる号' },
+            { time: '17:45', route: 'おたる号' }, { time: '18:00', route: 'おたる号' },
+            { time: '18:05', route: 'いわない号' }, { time: '18:15', route: 'おたる号' },
+            { time: '18:25', route: 'おたる号' }, { time: '18:35', route: 'おたる号' },
+            { time: '18:45', route: 'おたる号' }, { time: '19:00', route: 'おたる号' },
+            { time: '19:05', route: 'いわない号' }, { time: '19:15', route: 'おたる号' },
+            { time: '19:30', route: 'おたる号' }, { time: '19:45', route: 'おたる号' },
+            { time: '20:05', route: 'おたる号' }, { time: '20:25', route: 'おたる号' },
+            { time: '20:45', route: 'おたる号' }, { time: '21:05', route: 'おたる号' },
+            { time: '21:35', route: 'おたる号' }, { time: '22:05', route: 'おたる号' },
+            { time: '22:35', route: 'おたる号' }
           ],
           holiday: [
             { time: '08:30', route: 'おたる号' }, { time: '09:00', route: 'おたる号' },
@@ -472,6 +497,10 @@
             { time: '19:30', route: 'おたる号' }, { time: '20:00', route: 'おたる号' },
             { time: '20:30', route: 'おたる号' }, { time: '21:00', route: 'おたる号' },
             { time: '21:30', route: 'おたる号' }, { time: '22:00', route: 'おたる号' }
+          ]
+        }
+      };
+    }
           ]
         }
       };
