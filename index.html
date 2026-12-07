@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>札幌高速バス ぴったりナビ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+            mono: ['"Inter"', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #0b1120;
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes urgentPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55);
+      }
+      50% {
+        box-shadow: 0 0 0 12px rgba(239, 68, 68, 0);
+      }
+    }
+    .animate-urgent {
+      animation: urgentPulse 1.5s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24 selection:bg-sky-500/30">
+
+  <!-- トップヘッダー -->
+  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-md mx-auto px-4 pt-3 pb-3">
+      <!-- タイトル＆現在時刻 -->
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-400">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 6v6m8-6v6M4 11h16M5 18h14a2 2 0 002-2V7a4 4 0 00-4-4H7a4 4 0 00-4 4v9a2 2 0 002 2zm1 0v2m12-2v2" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-sm font-bold tracking-tight text-slate-100 leading-tight">札幌高速バス ぴったりナビ</h1>
+            <p id="headerDateText" class="text-[11px] text-slate-400 font-medium"></p>
+          </div>
+        </div>
+        <div class="text-right">
+          <div id="liveClock" class="text-lg font-extrabold tracking-tight text-white tabular-nums leading-none">--:--:--</div>
+          <button id="dayTypeBadge" onclick="toggleDayType()" class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold transition active:scale-95">
+            <!-- JSで更新 -->
+          </button>
+        </div>
+      </div>
+
+      <!-- 往復切り替えビッグタブ -->
+      <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-900 rounded-2xl border border-slate-800">
+        <button id="btnDirOutbound" onclick="setDirection('outbound')" class="py-2.5 px-2 rounded-xl text-center transition-all active:scale-[0.98]">
+          <div class="text-xs font-extrabold tracking-wide flex items-center justify-center gap-1">
+            <span>🏠→🏢 往路</span>
+          </div>
+          <div class="text-[11px] opacity-80 mt-0.5 truncate">円山第一鳥居 → 札幌駅前</div>
+        </button>
+        <button id="btnDirInbound" onclick="setDirection('inbound')" class="py-2.5 px-2 rounded-xl text-center transition-all active:scale-[0.98]">
+          <div class="text-xs font-extrabold tracking-wide flex items-center justify-center gap-1">
+            <span>🏢→🏠 復路</span>
+          </div>
+          <div class="text-[11px] opacity-80 mt-0.5 truncate">札幌駅前 → 円山第一鳥居</div>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="max-w-md mx-auto px-4 pt-4">
+
+    <!-- ==================== タブ1: ホーム（カウントダウン＆便一覧） ==================== -->
+    <section id="view-home" class="space-y-4">
+
+      <!-- 路線絞り込みチップ -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="routeFilterContainer">
+        <!-- JSで生成 -->
+      </div>
+
+      <!-- メインヒーローカード：次のベストな便 -->
+      <div id="heroCard" class="rounded-3xl p-5 border transition-all duration-300 relative overflow-hidden">
+        <!-- JSで動的レンダリング -->
+      </div>
+
+      <!-- クイック通知バー -->
+      <div class="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-2xl px-4 py-3">
+        <div class="flex items-center gap-2.5">
+          <span id="alarmStatusDot" class="w-2.5 h-2.5 rounded-full bg-slate-600"></span>
+          <div>
+            <div class="text-xs font-bold text-slate-200">発車前アラーム通知</div>
+            <div id="alarmSubText" class="text-[11px] text-slate-400">OFF（設定またはタップでON）</div>
+          </div>
+        </div>
+        <button id="quickAlarmToggle" onclick="toggleQuickAlarm()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition active:scale-95">
+          <!-- JSで更新 -->
+        </button>
+      </div>
+
+      <!-- 後続便リスト -->
+      <div>
+        <div class="flex items-center justify-between mb-2.5 px-1">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">このあとの便（直近10本）</h2>
+          <span id="leadTimeNote" class="text-[11px] font-semibold text-sky-400"></span>
+        </div>
+        <div id="upcomingList" class="space-y-2.5">
+          <!-- JSで生成 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== タブ2: 時刻表管理 / スクショ読込 ==================== -->
+    <section id="view-timetable" class="hidden space-y-5">
+
+      <!-- 編集対象の表示 -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between">
+        <div>
+          <div class="text-[11px] text-slate-400 font-medium">現在編集中の時刻表</div>
+          <div id="editTargetLabel" class="text-sm font-bold text-white mt-0.5"></div>
+        </div>
+        <button onclick="toggleDayType()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-sky-300 border border-slate-700 active:scale-95">
+          ダイヤ切替
+        </button>
+      </div>
+
+      <!-- スクショAI読込カード -->
+      <div class="bg-gradient-to-br from-sky-950/60 to-slate-900 border border-sky-500/30 rounded-3xl p-4 space-y-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-2xl bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-sm font-extrabold text-white">スクショから時刻表をAI読込</h2>
+            <p class="text-[11px] text-slate-300">時刻表のスクリーンショットから時刻と路線を自動抽出します</p>
+          </div>
+        </div>
+
+        <label class="block w-full cursor-pointer">
+          <input id="screenshotInput" type="file" accept="image/*" class="hidden" onchange="handleScreenshotSelect(event)" />
+          <div class="w-full py-3.5 px-4 rounded-2xl border-2 border-dashed border-sky-500/40 bg-slate-950/60 hover:bg-slate-950 text-center transition active:scale-[0.99]">
+            <div class="text-xs font-bold text-sky-300">📷 スクリーンショットを選択 / 撮影</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">PNG / JPG / WebP 対応</div>
+          </div>
+        </label>
+
+        <!-- ローディング表示 -->
+        <div id="ocrLoading" class="hidden py-4 text-center space-y-2">
+          <div class="inline-block w-6 h-6 border-2 border-sky-400 border-t-transparent rounded-full animate-spin"></div>
+          <div class="text-xs font-bold text-sky-300">Gemini AIが時刻表を読み取っています...</div>
+        </div>
+
+        <!-- 抽出結果プレビュー -->
+        <div id="ocrPreviewBox" class="hidden space-y-3 pt-2 border-t border-slate-800">
+          <div class="flex items-center justify-between">
+            <span id="ocrResultCount" class="text-xs font-bold text-emerald-400"></span>
+            <button onclick="clearOcrPreview()" class="text-[11px] text-slate-400 hover:text-slate-200">キャンセル</button>
+          </div>
+          <div id="ocrPreviewList" class="max-h-56 overflow-y-auto space-y-1.5 pr-1">
+            <!-- JSで生成 -->
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="applyOcrResult('append')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white border border-slate-700 active:scale-95">
+              ＋ 追加保存
+            </button>
+            <button onclick="applyOcrResult('overwrite')" class="py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-extrabold text-slate-950 active:scale-95">
+              上書き保存
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 手動1件追加 -->
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 space-y-3">
+        <h3 class="text-xs font-bold text-slate-300">1件ずつ追加</h3>
+        <div class="grid grid-cols-12 gap-2">
+          <input id="addTimeInput" type="time" class="col-span-5 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-sky-500" />
+          <select id="addRouteSelect" class="col-span-5 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-sky-500">
+            <option value="おたる号">おたる号</option>
+            <option value="いわない号">いわない号</option>
+            <option value="ニセコ号">ニセコ号</option>
+            <option value="よいち号">よいち号</option>
+            <option value="高速バス">高速バス</option>
+          </select>
+          <button onclick="addSingleBus()" class="col-span-2 bg-sky-500 hover:bg-sky-400 text-slate-950 rounded-xl font-extrabold text-lg flex items-center justify-center active:scale-95">
+            ＋
+          </button>
+        </div>
+      </div>
+
+      <!-- テキスト一括編集 -->
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold text-slate-300">テキスト一括編集</h3>
+          <button onclick="toggleBulkEditor()" id="btnToggleBulk" class="text-xs font-bold text-sky-400">開く</button>
+        </div>
+        <div id="bulkEditorArea" class="hidden space-y-2.5">
+          <p class="text-[11px] text-slate-400">1行に1便「HH:MM 路線名」の形式で入力（例：<code class="text-slate-200">07:15 おたる号</code>）</p>
+          <textarea id="bulkTextarea" rows="7" class="w-full bg-slate-950 border border-slate-700 rounded-2xl p-3 text-xs font-mono text-slate-100 focus:outline-none focus:border-sky-500"></textarea>
+          <button onclick="saveBulkText()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold active:scale-95">
+            テキスト内容で保存
+          </button>
+        </div>
+      </div>
+
+      <!-- 登録済み時刻表一覧 -->
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold text-slate-300">登録済みの便一覧 (<span id="registeredCount">0</span>本)</h3>
+          <button onclick="openResetConfirm()" class="text-[11px] font-bold text-rose-400 hover:text-rose-300">サンプルに戻す</button>
+        </div>
+        <div id="manageList" class="space-y-1.5 max-h-80 overflow-y-auto pr-1">
+          <!-- JSで生成 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== タブ3: 設定 ==================== -->
+    <section id="view-settings" class="hidden space-y-4">
+
+      <!-- 出発目安時間（リードタイム）設定 -->
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
+        <h2 class="text-sm font-extrabold text-white">出発目安・通知タイミング</h2>
+
+        <div class="space-y-3">
+          <div class="flex items-center justify-between bg-slate-950/70 border border-slate-800 rounded-2xl p-3.5">
+            <div>
+              <div class="text-xs font-bold text-slate-200">🏠→🏢 往路（家→職場）</div>
+              <div class="text-[11px] text-slate-400">円山第一鳥居 発車の何分前？</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="adjustLeadTime('outbound', -1)" class="w-8 h-8 rounded-xl bg-slate-800 text-white font-bold active:scale-95">−</button>
+              <span id="settingOutboundMin" class="w-12 text-center text-base font-extrabold text-sky-400 tabular-nums">15分</span>
+              <button onclick="adjustLeadTime('outbound', 1)" class="w-8 h-8 rounded-xl bg-slate-800 text-white font-bold active:scale-95">＋</button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between bg-slate-950/70 border border-slate-800 rounded-2xl p-3.5">
+            <div>
+              <div class="text-xs font-bold text-slate-200">🏢→🏠 復路（職場→家）</div>
+              <div class="text-[11px] text-slate-400">札幌駅前 発車の何分前？</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="adjustLeadTime('inbound', -1)" class="w-8 h-8 rounded-xl bg-slate-800 text-white font-bold active:scale-95">−</button>
+              <span id="settingInboundMin" class="w-12 text-center text-base font-extrabold text-sky-400 tabular-nums">20分</span>
+              <button onclick="adjustLeadTime('inbound', 1)" class="w-8 h-8 rounded-xl bg-slate-800 text-white font-bold active:scale-95">＋</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 通知・サウンド設定 -->
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
+        <h2 class="text-sm font-extrabold text-white">通知・アラーム設定</h2>
+
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs font-bold text-slate-200">ブラウザ通知（Web Notification）</div>
+              <div id="notifPermissionStatus" class="text-[11px] text-slate-400">状態を確認中...</div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input id="toggleBrowserNotif" type="checkbox" class="sr-only peer" onchange="handleSettingToggle()" />
+              <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:bg-sky-500 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+            </label>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+            <div>
+              <div class="text-xs font-bold text-slate-200">チャイム音（Web Audio）</div>
+              <div class="text-[11px] text-slate-400">出発タイミングにチャイムを鳴らす</div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input id="toggleSoundNotif" type="checkbox" class="sr-only peer" onchange="handleSettingToggle()" />
+              <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:bg-sky-500 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-2">
+          <button onclick="requestNotifPermission()" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-sky-300 border border-slate-700 active:scale-95">
+            🔔 通知を許可する
+          </button>
+          <button onclick="sendTestNotification()" class="py-2.5 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-extrabold text-slate-950 active:scale-95">
+            ▶ テスト通知
+          </button>
+        </div>
+      </div>
+
+      <!-- 使い方ヒント -->
+      <div class="bg-slate-900/60 border border-slate-800/80 rounded-3xl p-4 text-[11px] text-slate-400 space-y-1.5 leading-relaxed">
+        <div class="font-bold text-slate-300">📱 ホーム画面に追加して使う</div>
+        <p>iPhoneはSafariの共有ボタンから「ホーム画面に追加」、AndroidはChromeのメニューから「アプリをインストール」で、片手ですぐ開けるようになります。</p>
+        <p>※ブラウザ通知・チャイム音はアプリを開いている（またはバックグラウンドでタブが生きている）状態で動作します。</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ボトムナビゲーション -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-md border-t border-slate-800 pb-safe">
+    <div class="max-w-md mx-auto grid grid-cols-3 h-16">
+      <button id="nav-home" onclick="switchTab('home')" class="flex flex-col items-center justify-center gap-1 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span class="text-[10px] font-bold">出発ナビ</span>
+      </button>
+      <button id="nav-timetable" onclick="switchTab('timetable')" class="flex flex-col items-center justify-center gap-1 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+        <span class="text-[10px] font-bold">時刻表・読込</span>
+      </button>
+      <button id="nav-settings" onclick="switchTab('settings')" class="flex flex-col items-center justify-center gap-1 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span class="text-[10px] font-bold">設定</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-800 border border-slate-700 text-xs font-bold text-white shadow-2xl opacity-0 pointer-events-none transition-all duration-300 max-w-[90vw] text-center"></div>
+
+  <!-- カスタム確認モーダル（サンプルリセット用） -->
+  <div id="confirmModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl p-5 max-w-xs w-full space-y-4 shadow-2xl">
+      <div class="text-sm font-extrabold text-white">サンプル時刻表に戻しますか？</div>
+      <p class="text-xs text-slate-400 leading-relaxed">現在選択中の方向・ダイヤの時刻表を初期サンプルデータで上書きします。</p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="closeConfirmModal()" class="py-2.5 rounded-xl bg-slate-800 text-xs font-bold text-slate-300">キャンセル</button>
+        <button onclick="confirmResetSample()" class="py-2.5 rounded-xl bg-rose-500 text-xs font-extrabold text-white">戻す</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 定数・サンプル時刻表データ
+    // =========================================================================
+    const STORAGE_KEY_TIMETABLE = 'sapporo_bus_navi_timetables_v1';
+    const STORAGE_KEY_SETTINGS = 'sapporo_bus_navi_settings_v1';
+
+    const ROUTE_STYLES = {
+      'おたる号': { bg: 'bg-sky-500/20', text: 'text-sky-300', border: 'border-sky-500/40', dot: 'bg-sky-400' },
+      'いわない号': { bg: 'bg-emerald-500/20', text: 'text-emerald-300', border: 'border-emerald-500/40', dot: 'bg-emerald-400' },
+      'ニセコ号': { bg: 'bg-violet-500/20', text: 'text-violet-300', border: 'border-violet-500/40', dot: 'bg-violet-400' },
+      'よいち号': { bg: 'bg-amber-500/20', text: 'text-amber-300', border: 'border-amber-500/40', dot: 'bg-amber-400' },
+      '高速バス': { bg: 'bg-slate-700/60', text: 'text-slate-200', border: 'border-slate-600', dot: 'bg-slate-400' }
+    };
+
+    const ROUTE_FILTERS = ['すべて', 'おたる号', 'いわない号', 'ニセコ号', 'よいち号'];
+
+    // 現実的なサンプル時刻表（往路・復路 × 平日・土日祝）
+    function getDefaultTimetables() {
+      return {
+        outbound: {
+          weekday: [
+            { time: '06:42', route: 'おたる号' }, { time: '06:57', route: 'おたる号' },
+            { time: '07:12', route: 'おたる号' }, { time: '07:22', route: 'よいち号' },
+            { time: '07:32', route: 'おたる号' }, { time: '07:42', route: 'いわない号' },
+            { time: '07:52', route: 'おたる号' }, { time: '08:02', route: 'おたる号' },
+            { time: '08:12', route: 'おたる号' }, { time: '08:22', route: 'ニセコ号' },
+            { time: '08:32', route: 'おたる号' }, { time: '08:47', route: 'おたる号' },
+            { time: '09:02', route: 'おたる号' }, { time: '09:17', route: 'よいち号' },
+            { time: '09:32', route: 'おたる号' }, { time: '09:47', route: 'いわない号' },
+            { time: '10:02', route: 'おたる号' }, { time: '10:22', route: 'おたる号' },
+            { time: '10:42', route: 'おたる号' }, { time: '11:02', route: 'ニセコ号' },
+            { time: '11:22', route: 'おたる号' }, { time: '11:42', route: 'おたる号' },
+            { time: '12:02', route: 'おたる号' }, { time: '12:32', route: 'おたる号' },
+            { time: '13:02', route: 'おたる号' }, { time: '13:32', route: 'いわない号' },
+            { time: '14:02', route: 'おたる号' }, { time: '14:32', route: 'おたる号' },
+            { time: '15:02', route: 'おたる号' }, { time: '15:32', route: 'よいち号' },
+            { time: '16:02', route: 'おたる号' }, { time: '16:32', route: 'おたる号' },
+            { time: '17:02', route: 'おたる号' }, { time: '17:32', route: 'おたる号' },
+            { time: '18:02', route: 'おたる号' }, { time: '18:32', route: 'おたる号' },
+            { time: '19:02', route: 'おたる号' }, { time: '19:32', route: 'おたる号' },
+            { time: '20:02', route: 'おたる号' }, { time: '20:42', route: 'おたる号' },
+            { time: '21:22', route: 'おたる号' }
+          ],
+          holiday: [
+            { time: '07:12', route: 'おたる号' }, { time: '07:32', route: 'おたる号' },
+            { time: '07:52', route: 'よいち号' }, { time: '08:12', route: 'おたる号' },
+            { time: '08:32', route: 'いわない号' }, { time: '08:52', route: 'おたる号' },
+            { time: '09:12', route: 'おたる号' }, { time: '09:32', route: 'ニセコ号' },
+            { time: '09:52', route: 'おたる号' }, { time: '10:12', route: 'おたる号' },
+            { time: '10:42', route: 'おたる号' }, { time: '11:12', route: 'よいち号' },
+            { time: '11:42', route: 'おたる号' }, { time: '12:12', route: 'おたる号' },
+            { time: '12:42', route: 'おたる号' }, { time: '13:12', route: 'いわない号' },
+            { time: '13:42', route: 'おたる号' }, { time: '14:12', route: 'おたる号' },
+            { time: '14:42', route: 'おたる号' }, { time: '15:12', route: 'おたる号' },
+            { time: '15:42', route: 'ニセコ号' }, { time: '16:12', route: 'おたる号' },
+            { time: '16:42', route: 'おたる号' }, { time: '17:12', route: 'おたる号' },
+            { time: '17:42', route: 'おたる号' }, { time: '18:12', route: 'おたる号' },
+            { time: '18:42', route: 'おたる号' }, { time: '19:22', route: 'おたる号' },
+            { time: '20:02', route: 'おたる号' }, { time: '20:42', route: 'おたる号' }
+          ]
+        },
+        inbound: {
+          weekday: [
+            { time: '08:00', route: 'おたる号' }, { time: '08:30', route: 'おたる号' },
+            { time: '09:00', route: 'いわない号' }, { time: '09:30', route: 'おたる号' },
+            { time: '10:00', route: 'ニセコ号' }, { time: '10:30', route: 'おたる号' },
+            { time: '11:00', route: 'おたる号' }, { time: '11:30', route: 'よいち号' },
+            { time: '12:00', route: 'おたる号' }, { time: '12:30', route: 'おたる号' },
+            { time: '13:00', route: 'おたる号' }, { time: '13:30', route: 'いわない号' },
+            { time: '14:00', route: 'おたる号' }, { time: '14:30', route: 'おたる号' },
+            { time: '15:00', route: 'おたる号' }, { time: '15:30', route: 'ニセコ号' },
+            { time: '16:00', route: 'おたる号' }, { time: '16:20', route: 'おたる号' },
+            { time: '16:40', route: 'おたる号' }, { time: '16:55', route: 'よいち号' },
+            { time: '17:10', route: 'おたる号' }, { time: '17:20', route: 'いわない号' },
+            { time: '17:30', route: 'おたる号' }, { time: '17:45', route: 'おたる号' },
+            { time: '18:00', route: 'おたる号' }, { time: '18:10', route: 'ニセコ号' },
+            { time: '18:20', route: 'おたる号' }, { time: '18:35', route: 'おたる号' },
+            { time: '18:50', route: 'よいち号' }, { time: '19:05', route: 'おたる号' },
+            { time: '19:20', route: 'いわない号' }, { time: '19:35', route: 'おたる号' },
+            { time: '19:50', route: 'おたる号' }, { time: '20:10', route: 'おたる号' },
+            { time: '20:30', route: 'おたる号' }, { time: '20:50', route: 'おたる号' },
+            { time: '21:15', route: 'おたる号' }, { time: '21:40', route: 'おたる号' },
+            { time: '22:05', route: 'おたる号' }, { time: '22:30', route: 'おたる号' }
+          ],
+          holiday: [
+            { time: '08:30', route: 'おたる号' }, { time: '09:00', route: 'おたる号' },
+            { time: '09:30', route: 'いわない号' }, { time: '10:00', route: 'おたる号' },
+            { time: '10:30', route: 'ニセコ号' }, { time: '11:00', route: 'おたる号' },
+            { time: '11:30', route: 'おたる号' }, { time: '12:00', route: 'よいち号' },
+            { time: '12:30', route: 'おたる号' }, { time: '13:00', route: 'おたる号' },
+            { time: '13:30', route: 'おたる号' }, { time: '14:00', route: 'いわない号' },
+            { time: '14:30', route: 'おたる号' }, { time: '15:00', route: 'おたる号' },
+            { time: '15:30', route: 'おたる号' }, { time: '16:00', route: 'ニセコ号' },
+            { time: '16:30', route: 'おたる号' }, { time: '17:00', route: 'おたる号' },
+            { time: '17:20', route: 'よいち号' }, { time: '17:40', route: 'おたる号' },
+            { time: '18:00', route: 'おたる号' }, { time: '18:20', route: 'いわない号' },
+            { time: '18:40', route: 'おたる号' }, { time: '19:00', route: 'おたる号' },
+            { time: '19:30', route: 'おたる号' }, { time: '20:00', route: 'おたる号' },
+            { time: '20:30', route: 'おたる号' }, { time: '21:00', route: 'おたる号' },
+            { time: '21:30', route: 'おたる号' }, { time: '22:00', route: 'おたる号' }
+          ]
+        }
+      };
+    }
+
+    // =========================================================================
+    // 2. アプリ状態管理
+    // =========================================================================
+    let timetables = loadTimetables();
+    let settings = loadSettings();
+    let currentTab = 'home';
+    let currentDirection = new Date().getHours() < 12 ? 'outbound' : 'inbound';
+    let currentDayType = isJapaneseHolidayOrWeekend(new Date()) ? 'holiday' : 'weekday';
+    let currentRouteFilter = 'すべて';
+    let firedNotifications = new Set(); // 重複通知防止用
+    let ocrExtractedItems = []; // スクショ抽出プレビュー用
+
+    function loadTimetables() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_TIMETABLE);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {
+        console.error('時刻表読み込みエラー:', e);
+      }
+      return getDefaultTimetables();
+    }
+
+    function saveTimetables() {
+      try {
+        localStorage.setItem(STORAGE_KEY_TIMETABLE, JSON.stringify(timetables));
+      } catch (e) {
+        showToast('保存に失敗しました');
+      }
+    }
+
+    function loadSettings() {
+      const defaults = {
+        outboundLeadMin: 15,
+        inboundLeadMin: 20,
+        browserNotif: false,
+        soundNotif: true
+      };
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_SETTINGS);
+        if (saved) return { ...defaults, ...JSON.parse(saved) };
+      } catch (e) {
+        console.error('設定読み込みエラー:', e);
+      }
+      return defaults;
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+      } catch (e) {
+        console.error('設定保存エラー:', e);
+      }
+    }
+
+    // =========================================================================
+    // 3. 日本の土日祝判定（固定祝日・ハッピーマンデー・春分秋分近似）
+    // =========================================================================
+    function isJapaneseHolidayOrWeekend(date) {
+      const day = date.getDay();
+      if (day === 0 || day === 6) return true;
+
+      const y = date.getFullYear();
+      const m = date.getMonth() + 1;
+      const d = date.getDate();
+
+      // 主な固定祝日
+      const fixed = [
+        '1-1', '2-11', '2-23', '4-29', '5-3', '5-4', '5-5', '8-11', '11-3', '11-23'
+      ];
+      if (fixed.includes(`${m}-${d}`)) return true;
+
+      // 春分・秋分（簡易計算）
+      const shunbun = Math.floor(20.8431 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
+      const shubun = Math.floor(23.2488 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
+      if ((m === 3 && d === shunbun) || (m === 9 && d === shubun)) return true;
+
+      // ハッピーマンデー（成人の日1月第2月曜、海の日7月第3月曜、敬老の日9月第3月曜、スポーツの日10月第2月曜）
+      if (day === 1) {
+        const nth = Math.ceil(d / 7);
+        if ((m === 1 && nth === 2) || (m === 7 && nth === 3) || (m === 9 && nth === 3) || (m === 10 && nth === 2)) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    // =========================================================================
+    // 4. 時刻計算・ユーティリティ
+    // =========================================================================
+    function timeStrToSec(timeStr) {
+      const [h, m] = timeStr.split(':').map(Number);
+      return h * 3600 + m * 60;
+    }
+
+    function secToHHMM(totalSec) {
+      let s = ((totalSec % 86400) + 86400) % 86400;
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function formatCountdown(diffSec) {
+      if (diffSec <= 0) return '今すぐ出発！';
+      const h = Math.floor(diffSec / 3600);
+      const m = Math.floor((diffSec % 3600) / 60);
+      const s = diffSec % 60;
+      if (h > 0) {
+        return `${h}時間${String(m).padStart(2, '0')}分${String(s).padStart(2, '0')}秒`;
+      }
+      return `${m}分${String(s).padStart(2, '0')}秒`;
+    }
+
+    function getLeadMinutes() {
+      return currentDirection === 'outbound' ? settings.outboundLeadMin : settings.inboundLeadMin;
+    }
+
+    function getRouteBadgeHtml(route) {
+      const st = ROUTE_STYLES[route] || ROUTE_STYLES['高速バス'];
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border ${st.bg} ${st.text} ${st.border}">
+        <span class="w-1.5 h-1.5 rounded-full ${st.dot}"></span>${escapeHtml(route)}
+      </span>`;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function sortBusList(list) {
+      return [...list].sort((a, b) => timeStrToSec(a.time) - timeStrToSec(b.time));
+    }
+
+    // =========================================================================
+    // 5. 通知・チャイム音（Web Notification + Web Audio API）
+    // =========================================================================
+    function playChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const notes = [659.25, 880.0, 1046.5]; // E5 -> A5 -> C6
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.14);
+          gain.gain.setValueAtTime(0.001, now + i * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.22, now + i * 0.14 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.14);
+          osc.stop(now + i * 0.14 + 0.5);
+        });
+      } catch (e) {
+        console.error('チャイム再生エラー:', e);
+      }
+    }
+
+    function triggerBusNotification(bus, leadMin) {
+      const dirText = currentDirection === 'outbound' ? '円山第一鳥居 → 札幌駅前' : '札幌駅前 → 円山第一鳥居';
+      const title = `🚌 そろそろ出発！（${bus.time}発 ${bus.route}）`;
+      const body = `${dirText} の発車 ${leadMin}分前になりました。`;
+
+      if (settings.soundNotif) {
+        playChime();
+      }
+      if (settings.browserNotif && 'Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification(title, { body, tag: `bus-${bus.time}` });
+        } catch (e) {
+          console.error('Notificationエラー:', e);
+        }
+      }
+      showToast(`🔔 ${bus.time}発 ${bus.route} の出発時間です！`);
+    }
+
+    async function requestNotifPermission() {
+      if (!('Notification' in window)) {
+        showToast('このブラウザは通知機能に非対応です');
+        return;
+      }
+      try {
+        const perm = await Notification.requestPermission();
+        updateSettingsUI();
+        if (perm === 'granted') {
+          settings.browserNotif = true;
+          saveSettings();
+          updateSettingsUI();
+          showToast('通知を許可しました！');
+        } else {
+          showToast('通知がブロックされています（ブラウザ設定を確認）');
+        }
+      } catch (e) {
+        showToast('通知許可のリクエストに失敗しました');
+      }
+    }
+
+    function sendTestNotification() {
+      if (settings.soundNotif) playChime();
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification('🚌 テスト通知：札幌高速バス ぴったりナビ', {
+            body: '出発タイミングになるとこのように通知されます。'
+          });
+          showToast('テスト通知を送信しました');
+          return;
+        } catch (e) {}
+      }
+      showToast('🔔 テスト通知（チャイム再生）を実行しました');
+    }
+
+    // =========================================================================
+    // 6. 画面描画・リアルタイム更新
+    // =========================================================================
+    function renderHeaderControls() {
+      const now = new Date();
+      const weekNames = ['日', '月', '火', '水', '木', '金', '土'];
+      document.getElementById('headerDateText').textContent =
+        `${now.getMonth() + 1}月${now.getDate()}日(${weekNames[now.getDay()]})`;
+
+      const badge = document.getElementById('dayTypeBadge');
+      if (currentDayType === 'weekday') {
+        badge.className = 'mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold transition active:scale-95 bg-sky-500/20 text-sky-300 border border-sky-500/40';
+        badge.textContent = '平日ダイヤ ⇄';
+      } else {
+        badge.className = 'mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold transition active:scale-95 bg-rose-500/20 text-rose-300 border border-rose-500/40';
+        badge.textContent = '土日祝ダイヤ ⇄';
+      }
+
+      const btnOut = document.getElementById('btnDirOutbound');
+      const btnIn = document.getElementById('btnDirInbound');
+      if (currentDirection === 'outbound') {
+        btnOut.className = 'py-2.5 px-2 rounded-xl text-center transition-all bg-sky-500 text-slate-950 shadow-lg shadow-sky-500/20';
+        btnIn.className = 'py-2.5 px-2 rounded-xl text-center transition-all text-slate-400 hover:text-slate-200';
+      } else {
+        btnIn.className = 'py-2.5 px-2 rounded-xl text-center transition-all bg-sky-500 text-slate-950 shadow-lg shadow-sky-500/20';
+        btnOut.className = 'py-2.5 px-2 rounded-xl text-center transition-all text-slate-400 hover:text-slate-200';
+      }
+    }
+
+    function renderRouteFilters() {
+      const container = document.getElementById('routeFilterContainer');
+      container.innerHTML = ROUTE_FILTERS.map(route => {
+        const active = currentRouteFilter === route;
+        const cls = active
+          ? 'bg-white text-slate-950 border-white shadow-sm'
+          : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700';
+        return `<button onclick="setRouteFilter('${route}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition active:scale-95 ${cls}">${route}</button>`;
+      }).join('');
+    }
+
+    function updateMainView() {
+      const now = new Date();
+      const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+      document.getElementById('liveClock').textContent =
+        `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+
+      const leadMin = getLeadMinutes();
+      const leadSec = leadMin * 60;
+      const startPlace = currentDirection === 'outbound' ? '自宅' : '職場';
+
+      document.getElementById('leadTimeNote').textContent = `発車 ${leadMin}分前 に${startPlace}を出発`;
+
+      // クイックアラームバー更新
+      const alarmActive = settings.browserNotif || settings.soundNotif;
+      const dot = document.getElementById('alarmStatusDot');
+      const sub = document.getElementById('alarmSubText');
+      const qBtn = document.getElementById('quickAlarmToggle');
+      if (alarmActive) {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]';
+        sub.textContent = `ON（発車 ${leadMin}分前に通知）`;
+        qBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 active:scale-95';
+        qBtn.textContent = 'ON中';
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-600';
+        sub.textContent = 'OFF（タップでチャイム通知ON）';
+        qBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 active:scale-95';
+        qBtn.textContent = 'OFF';
+      }
+
+      // 対象ダイヤの便を取得・フィルタリング
+      const rawList = sortBusList(timetables[currentDirection][currentDayType] || []);
+      const filteredList = currentRouteFilter === 'すべて'
+        ? rawList
+        : rawList.filter(b => b.route === currentRouteFilter);
+
+      // 「今から出発すれば間に合う便」（出発目安時刻 >= 現在時刻 - 30秒の猶予）を抽出
+      const catchable = filteredList.filter(bus => {
+        const depSec = timeStrToSec(bus.time);
+        const leaveSec = depSec - leadSec;
+        return leaveSec >= nowSec - 30;
+      });
+
+      const heroCard = document.getElementById('heroCard');
+      const upcomingList = document.getElementById('upcomingList');
+
+      if (catchable.length === 0) {
+        heroCard.className = 'rounded-3xl p-6 border border-slate-800 bg-slate-900/80 text-center space-y-2';
+        heroCard.innerHTML = `
+          <div class="text-3xl">🌙</div>
+          <div class="text-base font-extrabold text-slate-200">本日の間に合う便は終了しました</div>
+          <p class="text-xs text-slate-400">条件（${currentRouteFilter} / ${leadMin}分前出発）に合う便がありません。</p>
+        `;
+        upcomingList.innerHTML = `<div class="text-center py-6 text-xs text-slate-500">後続便はありません</div>`;
+        return;
+      }
+
+      const bestBus = catchable[0];
+      const depSec = timeStrToSec(bestBus.time);
+      const leaveSec = depSec - leadSec;
+      const diffSec = leaveSec - nowSec;
+
+      // 通知発火判定（ちょうど0秒〜-5秒の間、未発火なら通知）
+      const dateStamp = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+      const notifKey = `${dateStamp}_${currentDirection}_${currentDayType}_${bestBus.time}_${leadMin}`;
+      if (alarmActive && diffSec <= 0 && diffSec >= -5 && !firedNotifications.has(notifKey)) {
+        firedNotifications.add(notifKey);
+        triggerBusNotification(bestBus, leadMin);
+      }
+
+      // 残り時間に応じたステータスカラー
+      let cardStyle = '';
+      let statusBadge = '';
+      let countColor = '';
+      if (diffSec <= 60) {
+        cardStyle = 'bg-gradient-to-br from-rose-950/90 via-slate-900 to-slate-950 border-rose-500/70 animate-urgent';
+        statusBadge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-rose-500 text-white">🔥 今すぐ出発！</span>`;
+        countColor = 'text-rose-400';
+      } else if (diffSec <= 300) {
+        cardStyle = 'bg-gradient-to-br from-amber-950/80 via-slate-900 to-slate-950 border-amber-500/60';
+        statusBadge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-400 text-slate-950">⚡ まもなく出発</span>`;
+        countColor = 'text-amber-300';
+      } else {
+        cardStyle = 'bg-gradient-to-br from-emerald-950/60 via-slate-900 to-slate-950 border-emerald-500/40';
+        statusBadge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">✅ 余裕あり</span>`;
+        countColor = 'text-emerald-300';
+      }
+
+      heroCard.className = `rounded-3xl p-5 border transition-all duration-300 relative overflow-hidden ${cardStyle}`;
+      heroCard.innerHTML = `
+        <div class="flex items-center justify-between mb-3">
+          ${statusBadge}
+          ${getRouteBadgeHtml(bestBus.route)}
+        </div>
+
+        <div class="text-xs font-bold text-slate-400 mb-1">${startPlace}を出発するまで</div>
+        <div class="text-4xl font-black tracking-tight tabular-nums leading-none mb-4 ${countColor}">
+          ${diffSec > 0 ? `<span class="text-lg font-bold mr-1 text-slate-300">あと</span>` : ''}${formatCountdown(diffSec)}
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-3 border-t border-white/10">
+          <div class="bg-slate-950/60 rounded-2xl p-3 border border-white/5">
+            <div class="text-[11px] text-slate-400 font-medium">${startPlace}を出る時刻</div>
+            <div class="text-xl font-extrabold text-white tabular-nums mt-0.5">${secToHHMM(leaveSec)}</div>
+          </div>
+          <div class="bg-slate-950/60 rounded-2xl p-3 border border-white/5">
+            <div class="text-[11px] text-slate-400 font-medium">バス発車時刻</div>
+            <div class="text-xl font-extrabold text-sky-300 tabular-nums mt-0.5">${bestBus.time} <span class="text-xs font-semibold text-slate-400">発</span></div>
+          </div>
+        </div>
+      `;
+
+      // 後続便リスト（最大10本）
+      const nextBuses = catchable.slice(1, 11);
+      if (nextBuses.length === 0) {
+        upcomingList.innerHTML = `<div class="text-center py-5 text-xs text-slate-500 bg-slate-900/50 rounded-2xl border border-slate-800/60">これが本日の最終便です</div>`;
+      } else {
+        upcomingList.innerHTML = nextBuses.map(bus => {
+          const bDepSec = timeStrToSec(bus.time);
+          const bLeaveSec = bDepSec - leadSec;
+          const waitMin = Math.max(0, Math.ceil((bLeaveSec - nowSec) / 60));
+          const waitText = waitMin >= 60
+            ? `あと${Math.floor(waitMin / 60)}時間${waitMin % 60}分`
+            : `あと${waitMin}分`;
+
+          return `
+            <div class="flex items-center justify-between bg-slate-900/90 border border-slate-800/90 rounded-2xl px-4 py-3">
+              <div class="flex items-center gap-3">
+                <div class="text-lg font-extrabold text-white tabular-nums w-14">${bus.time}</div>
+                <div>
+                  <div>${getRouteBadgeHtml(bus.route)}</div>
+                  <div class="text-[11px] text-slate-400 mt-1 tabular-nums">${startPlace}出発 <span class="text-slate-200 font-bold">${secToHHMM(bLeaveSec)}</span></div>
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="text-xs font-extrabold text-sky-300 tabular-nums">${waitText}</div>
+                <div class="text-[10px] text-slate-500">で出発</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // =========================================================================
+    // 7. タブ・方向・ダイヤ切り替え操作
+    // =========================================================================
+    function switchTab(tab) {
+      currentTab = tab;
+      ['home', 'timetable', 'settings'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const navBtn = document.getElementById(`nav-${t}`);
+        if (t === tab) {
+          navBtn.className = 'flex flex-col items-center justify-center gap-1 transition text-sky-400';
+        } else {
+          navBtn.className = 'flex flex-col items-center justify-center gap-1 transition text-slate-500 hover:text-slate-300';
+        }
+      });
+
+      if (tab === 'timetable') renderTimetableManager();
+      if (tab === 'settings') updateSettingsUI();
+    }
+
+    function setDirection(dir) {
+      currentDirection = dir;
+      renderHeaderControls();
+      updateMainView();
+      if (currentTab === 'timetable') renderTimetableManager();
+    }
+
+    function toggleDayType() {
+      currentDayType = currentDayType === 'weekday' ? 'holiday' : 'weekday';
+      renderHeaderControls();
+      updateMainView();
+      if (currentTab === 'timetable') renderTimetableManager();
+      showToast(currentDayType === 'weekday' ? '平日ダイヤに切り替えました' : '土日祝ダイヤに切り替えました');
+    }
+
+    function setRouteFilter(route) {
+      currentRouteFilter = route;
+      renderRouteFilters();
+      updateMainView();
+    }
+
+    function toggleQuickAlarm() {
+      if (settings.browserNotif || settings.soundNotif) {
+        settings.browserNotif = false;
+        settings.soundNotif = false;
+        showToast('アラーム通知をOFFにしました');
+      } else {
+        settings.soundNotif = true;
+        if ('Notification' in window && Notification.permission === 'granted') {
+          settings.browserNotif = true;
+        }
+        playChime();
+        showToast('アラーム通知をONにしました');
+      }
+      saveSettings();
+      updateMainView();
+      updateSettingsUI();
+    }
+
+    // =========================================================================
+    // 8. 時刻表管理画面（手動追加・削除・一括編集・リセット）
+    // =========================================================================
+    function renderTimetableManager() {
+      const dirLabel = currentDirection === 'outbound' ? '往路（円山第一鳥居 → 札幌駅前）' : '復路（札幌駅前 → 円山第一鳥居）';
+      const dayLabel = currentDayType === 'weekday' ? '平日' : '土日祝';
+      document.getElementById('editTargetLabel').textContent = `${dirLabel} / ${dayLabel}`;
+
+      const list = sortBusList(timetables[currentDirection][currentDayType] || []);
+      document.getElementById('registeredCount').textContent = list.length;
+
+      const manageList = document.getElementById('manageList');
+      if (list.length === 0) {
+        manageList.innerHTML = `<div class="text-center py-6 text-xs text-slate-500">登録されている便がありません</div>`;
+      } else {
+        manageList.innerHTML = list.map((bus, idx) => `
+          <div class="flex items-center justify-between bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2">
+            <div class="flex items-center gap-2.5">
+              <span class="text-sm font-extrabold text-white tabular-nums">${bus.time}</span>
+              ${getRouteBadgeHtml(bus.route)}
+            </div>
+            <button onclick="deleteSingleBus(${idx})" class="text-xs font-bold text-rose-400 hover:text-rose-300 px-2 py-1 rounded-lg active:scale-95">削除</button>
+          </div>
+        `).join('');
+      }
+
+      // 一括編集テキストエリアも同期
+      document.getElementById('bulkTextarea').value = list.map(b => `${b.time} ${b.route}`).join('\n');
+    }
+
+    function addSingleBus() {
+      const timeVal = document.getElementById('addTimeInput').value;
+      const routeVal = document.getElementById('addRouteSelect').value;
+      if (!timeVal) {
+        showToast('時刻を入力してください');
+        return;
+      }
+      const list = timetables[currentDirection][currentDayType] || [];
+      list.push({ time: timeVal, route: routeVal });
+      timetables[currentDirection][currentDayType] = sortBusList(list);
+      saveTimetables();
+      renderTimetableManager();
+      updateMainView();
+      showToast(`${timeVal} ${routeVal} を追加しました`);
+    }
+
+    function deleteSingleBus(index) {
+      const list = sortBusList(timetables[currentDirection][currentDayType] || []);
+      const removed = list.splice(index, 1)[0];
+      timetables[currentDirection][currentDayType] = list;
+      saveTimetables();
+      renderTimetableManager();
+      updateMainView();
+      if (removed) showToast(`${removed.time} を削除しました`);
+    }
+
+    function toggleBulkEditor() {
+      const area = document.getElementById('bulkEditorArea');
+      const btn = document.getElementById('btnToggleBulk');
+      const isHidden = area.classList.toggle('hidden');
+      btn.textContent = isHidden ? '開く' : '閉じる';
+    }
+
+    function saveBulkText() {
+      const text = document.getElementById('bulkTextarea').value;
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+      for (const line of lines) {
+        const match = line.match(/(\d{1,2}):(\d{2})(?:\s+(.+))?/);
+        if (match) {
+          const h = String(parseInt(match[1], 10)).padStart(2, '0');
+          const m = match[2];
+          const route = normalizeRouteName(match[3] || 'おたる号');
+          parsed.push({ time: `${h}:${m}`, route });
+        }
+      }
+      timetables[currentDirection][currentDayType] = sortBusList(parsed);
+      saveTimetables();
+      renderTimetableManager();
+      updateMainView();
+      showToast(`${parsed.length}件の時刻表を保存しました`);
+    }
+
+    function normalizeRouteName(raw) {
+      const s = String(raw || '').trim();
+      if (s.includes('おたる') || s.includes('小樽')) return 'おたる号';
+      if (s.includes('いわない') || s.includes('岩内')) return 'いわない号';
+      if (s.includes('ニセコ') || s.includes('にせこ')) return 'ニセコ号';
+      if (s.includes('よいち') || s.includes('余市')) return 'よいち号';
+      return '高速バス';
+    }
+
+    function openResetConfirm() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmResetSample() {
+      const defaults = getDefaultTimetables();
+      timetables[currentDirection][currentDayType] = defaults[currentDirection][currentDayType];
+      saveTimetables();
+      closeConfirmModal();
+      renderTimetableManager();
+      updateMainView();
+      showToast('サンプル時刻表に戻しました');
+    }
+
+    // =========================================================================
+    // 9. スクショからの時刻表読み込み（Gemini API マルチモーダル連携）
+    // =========================================================================
+    async function handleScreenshotSelect(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      document.getElementById('ocrLoading').classList.remove('hidden');
+      document.getElementById('ocrPreviewBox').classList.add('hidden');
+
+      try {
+        const base64Data = await fileToBase64(file);
+        const mimeType = file.type || 'image/png';
+        const extracted = await callGeminiTimetableOCR(base64Data, mimeType);
+
+        if (!extracted || extracted.length === 0) {
+          showToast('時刻を読み取れませんでした。画像を鮮明にしてお試しください。');
+          return;
+        }
+
+        ocrExtractedItems = sortBusList(extracted.map(item => ({
+          time: formatTimeHHMM(item.time),
+          route: normalizeRouteName(item.route)
+        })).filter(item => item.time));
+
+        renderOcrPreview();
+      } catch (err) {
+        console.error('OCRエラー:', err);
+        showToast('AI読込に失敗しました。通信環境を確認してください。');
+      } finally {
+        document.getElementById('ocrLoading').classList.add('hidden');
+        event.target.value = '';
+      }
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function formatTimeHHMM(str) {
+      const m = String(str || '').match(/(\d{1,2}):(\d{2})/);
+      if (!m) return null;
+      return `${String(parseInt(m[1], 10)).padStart(2, '0')}:${m[2]}`;
+    }
+
+    async function callGeminiTimetableOCR(base64ImageData, mimeType) {
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const prompt = `この画像は札幌の高速バス（おたる号、いわない号、ニセコ号、よいち号など）の時刻表スクリーンショットです。
+画像内に記載されているすべての発車時刻（HH:MM形式）と路線名を正確に抽出してください。
+路線名が明記されていない場合は「おたる号」または「高速バス」として補完してください。
+時系列順に並べてJSON配列で返してください。`;
+
+      const payload = {
+        contents: [
+          {
+            role: "user",
+            parts: [
+              { text: prompt },
+              {
+                inlineData: {
+                  mimeType: mimeType,
+                  data: base64ImageData
+                }
+              }
+            ]
+          }
+        ],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                time: { type: "STRING", description: "発車時刻 HH:MM形式（例: 07:15）" },
+                route: { type: "STRING", description: "路線名（おたる号 / いわない号 / ニセコ号 / よいち号 / 高速バス）" }
+              },
+              required: ["time", "route"]
+            }
+          }
+        }
+      };
+
+      // 指数バックオフ付きリトライ
+      const delays = [1000, 2000, 4000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const result = await response.json();
+          const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!text) return [];
+          return JSON.parse(text);
+        } catch (err) {
+          if (attempt === delays.length) throw err;
+          await new Promise(r => setTimeout(r, delays[attempt]));
+        }
+      }
+      return [];
+    }
+
+    function renderOcrPreview() {
+      document.getElementById('ocrResultCount').textContent = `✅ ${ocrExtractedItems.length}件の便を抽出しました`;
+      const container = document.getElementById('ocrPreviewList');
+      container.innerHTML = ocrExtractedItems.map((item, idx) => `
+        <div class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5">
+          <input type="time" value="${item.time}" onchange="ocrExtractedItems[${idx}].time=this.value" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-bold text-white" />
+          <select onchange="ocrExtractedItems[${idx}].route=this.value" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-bold text-white">
+            ${['おたる号', 'いわない号', 'ニセコ号', 'よいち号', '高速バス'].map(r =>
+              `<option value="${r}" ${item.route === r ? 'selected' : ''}>${r}</option>`
+            ).join('')}
+          </select>
+          <button onclick="removeOcrItem(${idx})" class="text-xs text-rose-400 px-1.5 font-bold">✕</button>
+        </div>
+      `).join('');
+      document.getElementById('ocrPreviewBox').classList.remove('hidden');
+    }
+
+    function removeOcrItem(idx) {
+      ocrExtractedItems.splice(idx, 1);
+      renderOcrPreview();
+    }
+
+    function clearOcrPreview() {
+      ocrExtractedItems = [];
+      document.getElementById('ocrPreviewBox').classList.add('hidden');
+    }
+
+    function applyOcrResult(mode) {
+      if (ocrExtractedItems.length === 0) return;
+      if (mode === 'overwrite') {
+        timetables[currentDirection][currentDayType] = sortBusList(ocrExtractedItems);
+      } else {
+        const existing = timetables[currentDirection][currentDayType] || [];
+        timetables[currentDirection][currentDayType] = sortBusList([...existing, ...ocrExtractedItems]);
+      }
+      saveTimetables();
+      clearOcrPreview();
+      renderTimetableManager();
+      updateMainView();
+      showToast(mode === 'overwrite' ? '時刻表を上書き保存しました！' : '時刻表に追加保存しました！');
+    }
+
+    // =========================================================================
+    // 10. 設定画面ロジック
+    // =========================================================================
+    function updateSettingsUI() {
+      document.getElementById('settingOutboundMin').textContent = `${settings.outboundLeadMin}分`;
+      document.getElementById('settingInboundMin').textContent = `${settings.inboundLeadMin}分`;
+      document.getElementById('toggleBrowserNotif').checked = settings.browserNotif;
+      document.getElementById('toggleSoundNotif').checked = settings.soundNotif;
+
+      const statusEl = document.getElementById('notifPermissionStatus');
+      if (!('Notification' in window)) {
+        statusEl.textContent = 'このブラウザは非対応です';
+      } else if (Notification.permission === 'granted') {
+        statusEl.textContent = '許可済み（利用可能）';
+      } else if (Notification.permission === 'denied') {
+        statusEl.textContent = 'ブロック中（端末設定から許可が必要）';
+      } else {
+        statusEl.textContent = '未許可（下のボタンから許可してください）';
+      }
+    }
+
+    function adjustLeadTime(dir, delta) {
+      if (dir === 'outbound') {
+        settings.outboundLeadMin = Math.max(1, Math.min(60, settings.outboundLeadMin + delta));
+      } else {
+        settings.inboundLeadMin = Math.max(1, Math.min(60, settings.inboundLeadMin + delta));
+      }
+      saveSettings();
+      updateSettingsUI();
+      updateMainView();
+    }
+
+    function handleSettingToggle() {
+      settings.browserNotif = document.getElementById('toggleBrowserNotif').checked;
+      settings.soundNotif = document.getElementById('toggleSoundNotif').checked;
+      saveSettings();
+      updateMainView();
+    }
+
+    // =========================================================================
+    // 11. トースト表示＆初期化
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'pointer-events-none');
+      el.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'pointer-events-none');
+        el.classList.remove('opacity-100');
+      }, 2800);
+    }
+
+    function init() {
+      renderHeaderControls();
+      renderRouteFilters();
+      switchTab('home');
+      updateMainView();
+      setInterval(updateMainView, 1000);
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
